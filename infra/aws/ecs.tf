@@ -30,9 +30,9 @@ locals {
   db_secret_arn = aws_db_instance.main.master_user_secret[0].secret_arn
 
   app_env = merge({
-    APP_ENV                   = var.environment
-    AWS_REGION                = var.region
-    MODEL_BACKEND             = "bedrock"
+    APP_ENV       = var.environment
+    AWS_REGION    = var.region
+    MODEL_BACKEND = "bedrock"
     # A listed cross-region profile (decision D2) takes precedence over the in-region model.
     BEDROCK_MODEL_ID          = try(var.bedrock_inference_profile_ids[0], var.bedrock_foundation_model_ids[0], "")
     DATABASE_HOST             = aws_db_instance.main.address
@@ -219,7 +219,9 @@ resource "aws_ecs_service" "worker" {
   }
 
   lifecycle {
-    ignore_changes = [task_definition] # deployed by the GitHub workflow
+    # task_definition is deployed by the GitHub workflow; desired_count is
+    # owned by autoscaling (worker_autoscaling.tf) once it is registered.
+    ignore_changes = [task_definition, desired_count]
   }
 }
 

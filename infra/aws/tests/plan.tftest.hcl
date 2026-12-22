@@ -65,3 +65,40 @@ run "with_image_and_liftproof" {
     error_message = "autoscaling keeps at least 2 API tasks"
   }
 }
+
+run "worker_autoscaling" {
+  command = apply
+  variables {
+    api_image_tag        = "abc123"
+    worker_desired_count = 1
+  }
+  assert {
+    condition     = aws_appautoscaling_target.worker[0].min_capacity == 1 && aws_appautoscaling_target.worker[0].max_capacity == 3
+    error_message = "worker scales from worker_desired_count up to worker_max_tasks"
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.worker_backlog_high[0].threshold == 100
+    error_message = "scale out starts at a backlog of 100 CVs"
+  }
+}
+
+run "worker_autoscaling_off" {
+  command = apply
+  variables {
+    api_image_tag        = "abc123"
+    worker_desired_count = 2
+    worker_max_tasks     = 2
+  }
+  assert {
+    condition     = length(aws_appautoscaling_target.worker) == 0
+    error_message = "max equal to desired turns worker autoscaling off"
+  }
+}
+
+run "nat_gateway_per_az" {
+  command = apply
+  assert {
+    condition     = length(aws_nat_gateway.b) == 1 && aws_route_table_association.app[1].route_table_id == aws_route_table.app_b[0].id
+    error_message = "the second app subnet routes through its own NAT gateway"
+  }
+}

@@ -1,6 +1,7 @@
 # VPC across two Availability Zones:
-#   public subnets   load balancer and the NAT gateway
-#   app subnets      ECS tasks and Liftproof (private, outbound through NAT)
+#   public subnets   load balancer and one NAT gateway per zone
+#   app subnets      ECS tasks and Liftproof (private, outbound through the
+#                    NAT gateway in their own zone)
 #   data subnets     RDS (private, no internet route)
 
 resource "aws_vpc" "main" {
@@ -85,6 +86,37 @@ resource "aws_route_table" "app" {
   tags = { Name = "${local.name}-app" }
 }
 
+# Second NAT gateway, so the app subnet in the second zone does not depend on
+# the first zone for outbound traffic (Bedrock, SQS, ECR, Secrets Manager).
+resource "aws_eip" "nat_b" {
+  count  = var.nat_gateway_per_az ? 1 : 0
+  domain = "vpc"
+
+  tags = { Name = "${local.name}-nat-b" }
+}
+
+resource "aws_nat_gateway" "b" {
+  count         = var.nat_gateway_per_az ? 1 : 0
+  allocation_id = aws_eip.nat_b[0].id
+  subnet_id     = aws_subnet.public[1].id
+
+  tags = { Name = "${local.name}-b" }
+
+  depends_on = [aws_internet_gateway.main]
+}
+
+resource "aws_route_table" "app_b" {
+  count  = var.nat_gateway_per_az ? 1 : 0
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.b[0].id
+  }
+
+  tags = { Name = "${local.name}-app-b" }
+}
+
 resource "aws_route_table" "data" {
   vpc_id = aws_vpc.main.id
 
@@ -102,7 +134,7 @@ resource "aws_route_table_association" "app" {
   count = 2
 
   subnet_id      = aws_subnet.app[count.index].id
-  route_table_id = aws_route_table.app.id
+  route_table_id = count.index == 1 && var.nat_gateway_per_az ? aws_route_table.app_b[0].id : aws_route_table.app.id
 }
 
 resource "aws_route_table_association" "data" {
@@ -117,7 +149,7 @@ resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.region}.s3"
   vpc_endpoint_type = "Gateway"
-  route_table_ids   = [aws_route_table.app.id, aws_route_table.data.id]
+  route_table_ids   = concat([aws_route_table.app.id, aws_route_table.data.id], aws_route_table.app_b[*].id)
 
   tags = { Name = "${local.name}-s3" }
 }
