@@ -104,6 +104,18 @@ variable "worker_desired_count" {
   default     = 0
 }
 
+variable "worker_max_tasks" {
+  description = "Upper limit for worker autoscaling on queue depth. Set equal to worker_desired_count to turn autoscaling off."
+  type        = number
+  default     = 3
+}
+
+variable "worker_scale_out_backlog" {
+  description = "CVs waiting in the batch queue that start adding worker tasks."
+  type        = number
+  default     = 100
+}
+
 variable "migrate_command" {
   description = "Command for the one-off migration / data-load ECS task."
   type        = list(string)

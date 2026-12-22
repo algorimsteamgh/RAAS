@@ -12,6 +12,7 @@ against any other account (`allowed_account_ids`).
 | `sqs_ecr.tf` | Batch SQS queue + dead-letter queue (3 attempts), ECR repository (immutable tags, scan on push) |
 | `iam_app.tf` | ECS execution role, API and worker task roles (CV bucket, SQS, DB secret, Bedrock Converse), optional Liftproof read on the CV bucket |
 | `ecs.tf` | Fargate cluster, API service (2–6 tasks, CPU and request autoscaling), worker service, one-off `migrate` task |
+| `worker_autoscaling.tf` | Worker step scaling on SQS backlog: adds tasks from `worker_desired_count` up to `worker_max_tasks` (default 3) when 100 or more CVs wait, removes them after 15 minutes of empty queue |
 | `alb.tf` | Internet-facing ALB that forwards only requests carrying CloudFront's secret `X-Origin-Verify` header; access logs |
 | `frontend.tf` | Private S3 bucket for the React build (read by CloudFront through OAC) |
 | `edge.tf` | CloudFront (SPA from S3, `/api/*` to the ALB uncached), SPA rewrite function, WAF web ACL in us-east-1 |

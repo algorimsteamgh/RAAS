@@ -14,6 +14,9 @@
 
 # When the worker entry point exists in the image:
 # worker_desired_count = 1
+# Worker autoscaling on queue depth (each task applies BEDROCK_MAX_RPM, so
+# keep worker_max_tasks x BEDROCK_MAX_RPM within the Bedrock quota):
+# worker_max_tasks = 3
 
 # After the Liftproof stack is installed (Part C2 / D3):
 # liftproof_security_group_id  = "sg-..."
