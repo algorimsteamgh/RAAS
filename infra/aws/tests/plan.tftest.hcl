@@ -94,3 +94,11 @@ run "worker_autoscaling_off" {
     error_message = "max equal to desired turns worker autoscaling off"
   }
 }
+
+run "nat_gateway_per_az" {
+  command = apply
+  assert {
+    condition     = length(aws_nat_gateway.b) == 1 && aws_route_table_association.app[1].route_table_id == aws_route_table.app_b[0].id
+    error_message = "the second app subnet routes through its own NAT gateway"
+  }
+}

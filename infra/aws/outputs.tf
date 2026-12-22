@@ -54,6 +54,11 @@ output "nat_public_ip" {
   value       = aws_eip.nat.public_ip
 }
 
+output "nat_public_ips" {
+  description = "All outbound IPs of the app tier, one per zone (allow-lists elsewhere need every one)."
+  value       = concat([aws_eip.nat.public_ip], aws_eip.nat_b[*].public_ip)
+}
+
 # ── Application and edge ────────────────────────────────────────────────────
 
 output "ecr_repository_url" {

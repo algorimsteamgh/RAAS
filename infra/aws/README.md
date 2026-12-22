@@ -6,7 +6,7 @@ against any other account (`allowed_account_ids`).
 
 | File | Creates |
 |---|---|
-| `network.tf` | VPC, 2 public / 2 app / 2 data subnets, NAT gateway, S3 gateway endpoint, app security group |
+| `network.tf` | VPC, 2 public / 2 app / 2 data subnets, one NAT gateway per zone (`nat_gateway_per_az`), S3 gateway endpoint, app security group |
 | `data.tf` | KMS key, RDS for PostgreSQL 16 (Multi-AZ, encrypted, TLS enforced, 35-day backups), CV bucket |
 | `security_groups.tf` | ALB group (CloudFront origin-facing prefix list only), ALB to tasks on 8000, optional Liftproof to RDS on 5432 |
 | `sqs_ecr.tf` | Batch SQS queue + dead-letter queue (3 attempts), ECR repository (immutable tags, scan on push) |
@@ -23,8 +23,8 @@ against any other account (`allowed_account_ids`).
 | `outputs.tf` | Values the application, the data load, CI and Liftproof need |
 | `tests/` | `terraform test` with mocked providers (no AWS access needed) |
 
-Running cost: about USD 160 a month for the database and USD 45 for the NAT
-gateway (the first slice), plus roughly USD 70 for two API tasks, USD 20 for
+Running cost: about USD 160 a month for the database and USD 90 for the two NAT
+gateways (one per zone), plus roughly USD 70 for two API tasks, USD 20 for
 the ALB, and small amounts for logs, KMS, WAF, Backup and GuardDuty. The
 CloudFront flat-rate Pro plan (USD 15, includes WAF) is chosen in the
 CloudFront console; it is not a Terraform resource.

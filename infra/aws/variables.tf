@@ -104,6 +104,12 @@ variable "worker_desired_count" {
   default     = 0
 }
 
+variable "nat_gateway_per_az" {
+  description = "One NAT gateway in each of the two zones (about USD 45 a month more than one), so outbound traffic survives the loss of a zone."
+  type        = bool
+  default     = true
+}
+
 variable "worker_max_tasks" {
   description = "Upper limit for worker autoscaling on queue depth. Set equal to worker_desired_count to turn autoscaling off."
   type        = number
